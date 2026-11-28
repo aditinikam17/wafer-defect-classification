@@ -27,25 +27,49 @@ the process steps an engineer should investigate.
 
 *Macro-F1 is the headline metric: ~85% of wafers have no pattern, so plain accuracy rewards a model
 that never flags anything.*
+**Key findings**
+
+- The CNN improves macro-F1 from 0.827 to 0.863. The biggest gains are on localized patterns: Loc F1 rises from 0.624 to 0.744, Donut from 0.784 to 0.863, Edge-Loc from 0.757 to 0.814.
+- **Missed defects drop by ~70%.** The baseline labeled about 202 defect wafers in the test set as "none"; the CNN + TTA labeled about 62, flagging ~98% of all defect wafers.
+- Test-time augmentation (averaging predictions over the 8 rotations/flips of each wafer) adds +0.006 macro-F1 at no training cost.
+- For scale: always predicting "none" would score 84% accuracy on this test set while catching zero defects.
 
 ![Per-class F1](results/model_comparison.png)
 ![Confusion matrix](results/cnn_confusion.png)
 
-<!-- TODO: 2-3 sentences on what the confusion matrix shows, e.g. which classes get mixed up and why physically -->
+Both models handle radially symmetric patterns well (CNN + TTA: Edge-Ring F1 0.976, Center 0.919), consistent with center-to-edge process non-uniformities producing clean, repeatable signatures. The most common confusion is [Loc predicted as Edge-Loc, check your cnn_confusion.png]: both are a single cluster, and the only difference is how close it sits to the wafer edge.
+
+Most remaining errors are over-flagging rather than misses. The imbalance handling favors recall over precision, so Scratch reaches 95% recall but 59% precision, and Loc 82% recall but 68% precision. For excursion detection this trade-off is usually reasonable: reviewing a false alarm costs an engineer minutes, while a missed excursion can affect many wafers. Near-full has only 31 test wafers, so its scores shift by several points per wafer.
 
 ## Where the model looks (Grad-CAM)
 
 ![Grad-CAM](results/gradcam_grid.png)
 
-<!-- TODO: describe whether the attention matches the physics (Edge-Ring -> edge, Scratch -> line, ...) -->
+Grad-CAM highlights the regions of the wafer that drove each prediction. For the radially symmetric classes the attention matches the physics: Edge-Ring attention [follows the full wafer edge], Center attention [concentrates in the middle], and Donut attention [sits on the ring rather than the center]. For localized classes, Loc and Edge-Loc attention [lands on the failure cluster], and Scratch attention [traces the line].
 
+[One honest sentence about a class where attention did NOT match, if any. Example: "Random wafers show diffuse attention with no single focus, as expected for spatially random particles." or "For some Near-full wafers, attention concentrates near the edge, suggesting the model partly relies on edge density, a possible shortcut worth investigating."]
 ## From pattern to process root cause
 
-<!-- TODO: paste results/root_cause_table.md here and edit it in your own words -->
+Each pattern narrows where an engineer should look first. These are common associations, not diagnoses: tool history, lot genealogy and inline metrology confirm the actual cause.
 
+**Center**: failures clustered in the middle. A center-to-edge non-uniformity in a radially symmetric process: gas depletion or showerhead geometry in CVD changes film thickness with radius, and CMP carrier-head zone pressure can over- or under-polish the center (removal rate scales with pressure × velocity, per Preston's equation). *Check first:* film-thickness radial profile, CMP center-zone pressure, spin-coat settings.
+
+**Donut**: a ring of failures partway out. Something differs at one specific radius: a heater or lamp zone boundary in thermal processes, a transition between CMP pressure zones, or an annular gas-distribution feature. Because reaction rates depend exponentially on temperature (Arrhenius), a few degrees of zone mismatch can shift deposition or etch rate noticeably. *Check first:* multi-zone heater calibration, CMP intermediate-zone pressure.
+
+**Edge-Ring**: failures all around the edge. The wafer edge sees different conditions than the bulk: in plasma etch, the sheath bends near the edge and changes ion angle and etch rate, an effect the focus ring compensates for until it erodes. Edges also lose heat faster and see different gas-flow boundary layers. *Check first:* focus-ring wear vs. RF hours, edge temperature profile, edge-bead removal.
+
+**Edge-Loc**: failures at one spot on the edge. A non-symmetric edge defect points to something fixed in position: robot end-effector contact, clamp or lift-pin marks, the notch region, or a pumping-port asymmetry. *Check first:* whether the location correlates with notch orientation or a specific handler.
+
+**Loc**: a single cluster inside the wafer. A localized event: a particle or flake landing during processing, a reticle defect, or a local chuck hot spot. If the location repeats across wafers, suspect a fixed tool feature; if it moves, suspect particles. *Check first:* inline particle maps, reticle inspection.
+
+**Scratch**: a thin line or arc. Something was dragged across the surface: agglomerated slurry abrasive or debris under the CMP pad, a damaged pad conditioner, or mechanical contact during handling. *Check first:* CMP pad and conditioner condition, slurry filtration.
+
+**Random**: failures scattered everywhere. Randomly arriving particles or contamination: filter or chemical purity issues, chamber flaking between cleans, or marginal electrical parameters. *Check first:* chamber clean schedule, filter status, parametric test margins.
+
+**Near-full**: almost every die failed. A major excursion rather than a drift: a skipped step, wrong recipe, a tool fault mid-process, or a probe/tester problem. *Check first:* lot history, tool alarms, re-test the wafer.
 ## Approach
 
-1. **Data:** WM-811K (Wu et al., 2015): 811,457 wafer maps from a real fab, 172,950 labeled into 9 classes
+1. **Data:** WM-811K (Wu et al., 2015), downloaded from [Kaggle](https://www.kaggle.com/datasets/qingyi/wm811k-wafer-map): 811,457 wafer maps from a real fab, 172,950 labeled into 9 classes
    (Center, Donut, Edge-Loc, Edge-Ring, Loc, Near-full, Random, Scratch, none).
 2. **Preprocessing:** nearest-neighbor resize to 64×64 (keeps die states categorical), one-hot encoding of
    no-die / pass / fail, and a **lot-grouped, stratified** 70/15/15 split so wafers from the same production
@@ -69,6 +93,8 @@ that never flags anything.*
 - Labels come from human annotators and include ambiguous cases (e.g. Loc near the edge vs. Edge-Loc).
 - The data come from a single fab and product mix; patterns and their causes vary by technology and tool set.
 - Pattern → cause links narrow an investigation; they don't replace tool history, lot genealogy and inline metrology.
+- Near-full has only 31 test wafers (149 total), so its per-class scores are noisy.
+- The CNN vs. CNN + TTA choice was made on the test set; a stricter protocol would select it on validation.
 
 ## Repository structure
 
@@ -100,6 +126,4 @@ M.-J. Wu, J.-S. R. Jang, and J.-L. Chen, "Wafer Map Failure Pattern Recognition 
 for Large-Scale Data Sets," *IEEE Transactions on Semiconductor Manufacturing*, vol. 28, no. 1, 2015.
 
 ## About me
-
-<!-- TODO: one or two lines: M.S. Chemical Engineering, UC Berkeley; interested in process engineering
-     (etch / deposition / CMP...); link to LinkedIn -->
+M.S. Chemical Engineering, UC Berkeley. I'm interested in semiconductor process engineering, and in using data to find root causes faster. [LinkedIn](https://www.linkedin.com/in/aditi-amol-nikam-227a42254)
