@@ -27,6 +27,7 @@ the process steps an engineer should investigate.
 
 *Macro-F1 is the headline metric: ~85% of wafers have no pattern, so plain accuracy rewards a model
 that never flags anything.*
+
 **Key findings**
 
 - The CNN improves macro-F1 from 0.827 to 0.863. The biggest gains are on localized patterns: Loc F1 rises from 0.624 to 0.744, Donut from 0.784 to 0.863, Edge-Loc from 0.757 to 0.814.
