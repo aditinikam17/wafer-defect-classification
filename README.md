@@ -21,9 +21,9 @@ the process steps an engineer should investigate.
 <!-- TODO: fill in your numbers from results/*.json -->
 | Model | Macro-F1 (9 classes) | Macro-F1 (8 defect classes) | Accuracy |
 |---|---|---|---|
-| Random Forest on physics-based features | 0.XX | 0.XX | 0.XX |
-| CNN | 0.XX | 0.XX | 0.XX |
-| CNN + test-time augmentation | **0.XX** | **0.XX** | 0.XX |
+| Random Forest on physics-based features | 0.827 | 0.809 | 0.955 |
+| CNN | 0.857 | 0.841 | 0.965 |
+| CNN + test-time augmentation | **0.863** | **0.848** | 0.966 |
 
 *Macro-F1 is the headline metric: ~85% of wafers have no pattern, so plain accuracy rewards a model
 that never flags anything.*
