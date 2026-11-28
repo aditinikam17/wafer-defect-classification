@@ -48,7 +48,6 @@ Most remaining errors are over-flagging rather than misses. The imbalance handli
 
 Grad-CAM highlights the regions of the wafer that drove each prediction. For the radially symmetric classes the attention matches the physics: Edge-Ring attention [follows the full wafer edge], Center attention [concentrates in the middle], and Donut attention [sits on the ring rather than the center]. For localized classes, Loc and Edge-Loc attention [lands on the failure cluster], and Scratch attention [traces the line].
 
-[One honest sentence about a class where attention did NOT match, if any. Example: "Random wafers show diffuse attention with no single focus, as expected for spatially random particles." or "For some Near-full wafers, attention concentrates near the edge, suggesting the model partly relies on edge density, a possible shortcut worth investigating."]
 ## From pattern to process root cause
 
 Each pattern narrows where an engineer should look first. These are common associations, not diagnoses: tool history, lot genealogy and inline metrology confirm the actual cause.
