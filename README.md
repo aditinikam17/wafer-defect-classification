@@ -1,7 +1,6 @@
 # Wafer Map Defect Pattern Classification, with Process Root-Cause Mapping
 
-<!-- TODO: after Step 9 of GUIDE.md, replace with your live demo link -->
-**[Live demo](https://YOUR-APP.streamlit.app)** · CNN + Grad-CAM on 170k+ real fab wafer maps (WM-811K)
+**[Live demo](https://wafer-defects.streamlit.app/)** · CNN + Grad-CAM on 170k+ real fab wafer maps (WM-811K)
 
 ![Example wafer maps](results/examples_grid.png)
 
